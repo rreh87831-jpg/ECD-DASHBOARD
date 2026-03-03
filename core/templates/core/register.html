@@ -21,7 +21,7 @@
       </div>
     {% endif %}
 
-    <form class="auth-form" method="post" id="registerForm">
+    <form class="auth-form" method="post" action="{% url 'register' %}" id="registerForm">
       {% csrf_token %}
 
       <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>

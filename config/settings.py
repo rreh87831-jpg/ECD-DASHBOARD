@@ -17,16 +17,33 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _as_bool(value, default=False):
+    if value is None:
+        return default
+    return str(value).strip().lower() in {"1", "true", "t", "yes", "y", "on"}
+
+
+def _as_list(value, default=None):
+    if value is None:
+        return default or []
+    parts = [item.strip() for item in str(value).split(",")]
+    return [item for item in parts if item]
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-t5o^yq*hsacmpgnof3&nu63!4j5=nh)9tg7)(7uo=02!-8#b9^'
+SECRET_KEY = os.getenv(
+    "SECRET_KEY",
+    "django-insecure-t5o^yq*hsacmpgnof3&nu63!4j5=nh)9tg7)(7uo=02!-8#b9^",
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = _as_bool(os.getenv("DEBUG"), default=True)
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = _as_list(os.getenv("ALLOWED_HOSTS"), default=["127.0.0.1", "localhost"])
+CSRF_TRUSTED_ORIGINS = _as_list(os.getenv("CSRF_TRUSTED_ORIGINS"), default=[])
 
 
 # Application definition
@@ -122,6 +139,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Media files
 MEDIA_URL = '/assests/'
@@ -130,6 +148,10 @@ MEDIA_ROOT = BASE_DIR / 'assests'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
+
+# Use app-specific cookie names to avoid collisions with other local Django apps.
+SESSION_COOKIE_NAME = 'ecd_screening_sessionid'
+CSRF_COOKIE_NAME = 'ecd_screening_csrftoken'
 
 # PostgreSQL source for the dashboard table (can be overridden via env vars).
 CHILD_PROFILE_DB = {
@@ -140,7 +162,9 @@ CHILD_PROFILE_DB = {
     'PASSWORD': os.getenv('CHILD_PG_PASSWORD', '6360859268'),
     'TABLE': os.getenv('CHILD_PG_TABLE', 'child_profile'),
     'MIN_TABLE': os.getenv('CHILD_PG_MIN_TABLE', 'child_profile_minimal'),
-    'DELAY_TABLE': os.getenv('CHILD_PG_DELAY_TABLE', 'child_delay_summary'),
-    'BPS_TABLE': os.getenv('CHILD_PG_BPS_TABLE', 'child_bps_horizontal_latest'),
+    'DELAY_TABLE': os.getenv('CHILD_PG_DELAY_TABLE', 'developmental_risk_score'),
+    'NEURO_LOGICAL_RISK_TABLE': os.getenv('CHILD_PG_NEURO_LOGICAL_RISK_TABLE', 'neuro_logical_risk'),
+    'NUTRITION_TABLE': os.getenv('CHILD_PG_NUTRITION_TABLE', 'nutrition_result'),
+    'IMPROVEMENT_TABLE': os.getenv('CHILD_PG_IMPROVEMENT_TABLE', 'improvement_view'),
     'LIMIT': int(os.getenv('CHILD_PG_LIMIT', '100')),
 }

@@ -1,0 +1,271 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Analytics | ECD Portal{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+<div class="dashboard-bg"></div>
+
+<header class="topbar reveal">
+  <div>
+    <img src="/assests/ap_logo.png" alt="AP Government Logo" class="logo">
+    <div>
+      <p class="pill">ECD Program</p>
+      <h1 class="page-title">Improvement Analytics</h1>
+      <p class="muted">Visual insights for the current dashboard scope.</p>
+      {% if selected_state_district_display or selected_state_mandal_display or selected_district_mandal_display or selected_anganwadi_display %}
+      <p class="muted analytics-scope">
+        Scope:
+        {% if selected_state_district_display %}{{ selected_state_district_display }}{% endif %}
+        {% if selected_state_mandal_display %}{% if selected_state_district_display %} / {% endif %}{{ selected_state_mandal_display }}{% endif %}
+        {% if selected_district_mandal_display %}{{ selected_district_mandal_display }}{% endif %}
+        {% if selected_anganwadi_display %} / {{ selected_anganwadi_display }}{% endif %}
+      </p>
+      {% endif %}
+    </div>
+  </div>
+  <nav class="top-actions">
+    {% if active_filters_query %}
+    <a href="{% url 'dashboard' %}?{{ active_filters_query }}" class="btn btn-soft">Dashboard</a>
+    {% else %}
+    <a href="{% url 'dashboard' %}" class="btn btn-soft">Dashboard</a>
+    {% endif %}
+    <form action="{% url 'logout' %}" method="post">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline">Log Out</button>
+    </form>
+  </nav>
+</header>
+
+<main class="dashboard-grid analytics-grid">
+  <section class="card hero reveal">
+    <h2>Improvement Snapshot</h2>
+    <p class="muted">Metrics generated from the Improvement table data.</p>
+    <div class="stat-row analytics-stat-row">
+      <article class="stat-item stagger">
+        <span class="stat-label">Total Records</span>
+        <strong class="stat-value">{{ improvement_analytics.total_records|default:"0" }}</strong>
+      </article>
+      <article class="stat-item stagger">
+        <span class="stat-label">Average Completion</span>
+        <strong class="stat-value">
+          {% if improvement_analytics.avg_completion is not None %}
+            {{ improvement_analytics.avg_completion }}%
+          {% else %}
+            -
+          {% endif %}
+        </strong>
+      </article>
+      <article class="stat-item stagger">
+        <span class="stat-label">Completion 90% and Above</span>
+        <strong class="stat-value">{{ improvement_analytics.high_completion_count|default:"0" }}</strong>
+      </article>
+    </div>
+  </section>
+
+  {% if improvement_error %}
+  <section class="card table-card reveal">
+    <h3>Improvement Data</h3>
+    <p class="table-error">{{ improvement_error }}</p>
+  </section>
+  {% elif not improvement_rows %}
+  <section class="card table-card reveal">
+    <h3>Improvement Data</h3>
+    <p class="muted">No rows available for analytics.</p>
+  </section>
+  {% else %}
+  <section class="card chart-card reveal">
+    <h3>Status Distribution (Pie)</h3>
+    <div class="chart-frame">
+      <canvas id="statusPieChart" class="chart-canvas" aria-label="Improvement status pie chart"></canvas>
+    </div>
+  </section>
+
+  <section class="card chart-card reveal">
+    <h3>Completion Distribution (Bar)</h3>
+    <div class="chart-frame">
+      <canvas id="completionBucketChart" class="chart-canvas" aria-label="Completion distribution bar chart"></canvas>
+    </div>
+  </section>
+
+  <section class="card chart-card reveal">
+    <h3>Top AWW By Avg Completion</h3>
+    <div class="chart-frame">
+      <canvas id="topAwwChart" class="chart-canvas" aria-label="Top AWW average completion chart"></canvas>
+    </div>
+  </section>
+
+  <section class="card chart-card reveal">
+    <h3>Child Completion Trend</h3>
+    <div class="chart-frame">
+      <canvas id="childCompletionChart" class="chart-canvas" aria-label="Child completion line chart"></canvas>
+    </div>
+  </section>
+
+  <section class="card table-card reveal analytics-table-card">
+    <h3>Improvement Table</h3>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            {% for column in improvement_columns %}
+              <th>{{ column }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in improvement_rows %}
+            <tr>
+              {% for value in row %}
+                <td>{{ value|default_if_none:"-" }}</td>
+              {% endfor %}
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="{{ improvement_columns|length }}">No rows found.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</main>
+
+{{ improvement_analytics|json_script:"improvement-analytics-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const dataNode = document.getElementById("improvement-analytics-data");
+  if (!dataNode || !window.Chart) {
+    return;
+  }
+
+  const analytics = JSON.parse(dataNode.textContent || "{}");
+  const palettes = ["#0e7c86", "#de6a36", "#2a9d8f", "#e9c46a", "#264653", "#7a8e99", "#f4a261"];
+
+  const createChart = (selector, config) => {
+    const canvas = document.getElementById(selector);
+    if (!canvas) {
+      return;
+    }
+    new Chart(canvas, config);
+  };
+
+  createChart("statusPieChart", {
+    type: "pie",
+    data: {
+      labels: analytics.status_chart?.labels || [],
+      datasets: [
+        {
+          data: analytics.status_chart?.values || [],
+          backgroundColor: palettes,
+          borderColor: "#ffffff",
+          borderWidth: 2,
+          radius: "72%",
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "bottom",
+        },
+      },
+    },
+  });
+
+  createChart("completionBucketChart", {
+    type: "bar",
+    data: {
+      labels: analytics.completion_bucket_chart?.labels || [],
+      datasets: [
+        {
+          label: "Children",
+          data: analytics.completion_bucket_chart?.values || [],
+          backgroundColor: "#0e7c86",
+          borderRadius: 8,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            precision: 0,
+          },
+        },
+      },
+    },
+  });
+
+  createChart("topAwwChart", {
+    type: "bar",
+    data: {
+      labels: analytics.top_aww_chart?.labels || [],
+      datasets: [
+        {
+          label: "Average Completion %",
+          data: analytics.top_aww_chart?.values || [],
+          backgroundColor: "#de6a36",
+          borderRadius: 8,
+        },
+      ],
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          beginAtZero: true,
+          suggestedMax: 100,
+        },
+      },
+      plugins: {
+        legend: {
+          display: false,
+        },
+      },
+    },
+  });
+
+  createChart("childCompletionChart", {
+    type: "line",
+    data: {
+      labels: analytics.child_completion_chart?.labels || [],
+      datasets: [
+        {
+          label: "Completion %",
+          data: analytics.child_completion_chart?.values || [],
+          borderColor: "#0a5960",
+          backgroundColor: "rgba(14, 124, 134, 0.15)",
+          fill: true,
+          tension: 0.25,
+          pointRadius: 3,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          beginAtZero: true,
+          suggestedMax: 100,
+        },
+      },
+    },
+  });
+});
+</script>
+{% endblock %}

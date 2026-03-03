@@ -50,6 +50,11 @@
     </div>
   </div>
   <nav class="top-actions">
+    {% if active_filters_query %}
+    <a href="{% url 'analytics' %}?{{ active_filters_query }}" class="btn btn-soft">Analytics</a>
+    {% else %}
+    <a href="{% url 'analytics' %}" class="btn btn-soft">Analytics</a>
+    {% endif %}
     <a href="{% url 'register' %}" class="btn btn-ghost">Invite Member</a>
     <form action="{% url 'logout' %}" method="post">
       {% csrf_token %}
@@ -70,23 +75,256 @@
     </div>
   </section>
 
+  {% if show_sector_anganwadi_selector %}
   <section class="card table-card reveal">
-    <h3>Registered Children</h3>
+    <h3>Anganwadi Centres In Your Sector</h3>
 
-    {% if minimal_error %}
-      <p class="table-error">{{ minimal_error }}</p>
-    {% elif minimal_columns %}
+    {% if sector_anganwadi_error %}
+      <p class="table-error">{{ sector_anganwadi_error }}</p>
+    {% else %}
+      <p class="muted">Total Anganwadi Centres: <strong>{{ sector_anganwadi_count }}</strong></p>
+      <form method="get" class="anganwadi-filter-form">
+        <label for="sector-anganwadi">Select Anganwadi Centre</label>
+        <div class="anganwadi-filter-actions">
+          <select id="sector-anganwadi" name="anganwadi" onchange="this.form.submit()">
+            <option value="">All Anganwadi Centres</option>
+            {% for centre in sector_anganwadis %}
+              <option value="{{ centre.code }}" {% if selected_anganwadi == centre.code %}selected{% endif %}>
+                {{ centre.display_code }} ({{ centre.child_count }} children)
+              </option>
+            {% endfor %}
+          </select>
+          <noscript>
+            <button type="submit" class="btn btn-outline">Apply</button>
+          </noscript>
+          {% if selected_anganwadi %}
+            <a href="{% url 'dashboard' %}" class="btn btn-ghost">Clear</a>
+          {% endif %}
+        </div>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if show_mandal_anganwadi_selector %}
+  <section class="card table-card reveal">
+    <h3>Anganwadi Centres In Your Mandal</h3>
+
+    {% if mandal_anganwadi_error %}
+      <p class="table-error">{{ mandal_anganwadi_error }}</p>
+    {% else %}
+      <p class="muted">Total Anganwadi Centres: <strong>{{ mandal_anganwadi_count }}</strong></p>
+      <form method="get" class="anganwadi-filter-form">
+        <label for="anganwadi">Select Anganwadi Centre</label>
+        <div class="anganwadi-filter-actions">
+          <select id="anganwadi" name="anganwadi" onchange="this.form.submit()">
+            <option value="">All Anganwadi Centres</option>
+            {% for centre in mandal_anganwadis %}
+              <option value="{{ centre.code }}" {% if selected_anganwadi == centre.code %}selected{% endif %}>
+                {{ centre.display_code }} ({{ centre.child_count }} children)
+              </option>
+            {% endfor %}
+          </select>
+          <noscript>
+            <button type="submit" class="btn btn-outline">Apply</button>
+          </noscript>
+          {% if selected_anganwadi %}
+            <a href="{% url 'dashboard' %}" class="btn btn-ghost">Clear</a>
+          {% endif %}
+        </div>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if show_district_mandal_selector %}
+  <section class="card table-card reveal">
+    <h3>Mandals In Your District</h3>
+
+    {% if district_mandal_error %}
+      <p class="table-error">{{ district_mandal_error }}</p>
+    {% else %}
+      <p class="muted">Total Mandals: <strong>{{ district_mandal_count }}</strong></p>
+      <form method="get" class="anganwadi-filter-form">
+        <label for="district-mandal">Select Mandal</label>
+        <div class="anganwadi-filter-actions">
+          <select id="district-mandal" name="mandal" onchange="this.form.submit()">
+            <option value="">All Mandals</option>
+            {% for mandal in district_mandals %}
+              <option value="{{ mandal.code }}" {% if selected_district_mandal == mandal.code %}selected{% endif %}>
+                {{ mandal.display_name }} ({{ mandal.anganwadi_count }} anganwadis, {{ mandal.child_count }} children)
+              </option>
+            {% endfor %}
+          </select>
+          <noscript>
+            <button type="submit" class="btn btn-outline">Apply</button>
+          </noscript>
+          {% if selected_district_mandal %}
+            <a href="{% url 'dashboard' %}" class="btn btn-ghost">Clear</a>
+          {% endif %}
+        </div>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if show_district_anganwadi_selector %}
+  <section class="card table-card reveal">
+    <h3>Anganwadi Centres{% if selected_district_mandal_display %} In {{ selected_district_mandal_display }}{% endif %}</h3>
+
+    {% if not selected_district_mandal %}
+      <p class="muted">Select a mandal first to view its Anganwadi centres.</p>
+    {% elif district_anganwadi_error %}
+      <p class="table-error">{{ district_anganwadi_error }}</p>
+    {% else %}
+      <p class="muted">Total Anganwadi Centres: <strong>{{ district_anganwadi_count }}</strong></p>
+      <form method="get" class="anganwadi-filter-form">
+        <input type="hidden" name="mandal" value="{{ selected_district_mandal }}">
+        <label for="district-anganwadi">Select Anganwadi Centre</label>
+        <div class="anganwadi-filter-actions">
+          <select id="district-anganwadi" name="anganwadi" onchange="this.form.submit()">
+            <option value="">All Anganwadi Centres</option>
+            {% for centre in district_anganwadis %}
+              <option value="{{ centre.code }}" {% if selected_anganwadi == centre.code %}selected{% endif %}>
+                {{ centre.display_code }} ({{ centre.child_count }} children)
+              </option>
+            {% endfor %}
+          </select>
+          <noscript>
+            <button type="submit" class="btn btn-outline">Apply</button>
+          </noscript>
+          {% if selected_anganwadi %}
+            <a href="?mandal={{ selected_district_mandal }}" class="btn btn-ghost">Clear</a>
+          {% endif %}
+        </div>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if show_state_district_selector %}
+  <section class="card table-card reveal">
+    <h3>Districts In Your State</h3>
+
+    {% if state_district_error %}
+      <p class="table-error">{{ state_district_error }}</p>
+    {% else %}
+      <p class="muted">Total Districts: <strong>{{ state_district_count }}</strong></p>
+      <form method="get" class="anganwadi-filter-form">
+        <label for="state-district">Select District</label>
+        <div class="anganwadi-filter-actions">
+          <select id="state-district" name="district" onchange="this.form.submit()">
+            <option value="">All Districts</option>
+            {% for district in state_districts %}
+              <option value="{{ district.code }}" {% if selected_state_district == district.code %}selected{% endif %}>
+                {{ district.display_name }} ({{ district.mandal_count }} mandals, {{ district.child_count }} children)
+              </option>
+            {% endfor %}
+          </select>
+          <noscript>
+            <button type="submit" class="btn btn-outline">Apply</button>
+          </noscript>
+          {% if selected_state_district %}
+            <a href="{% url 'dashboard' %}" class="btn btn-ghost">Clear</a>
+          {% endif %}
+        </div>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if show_state_mandal_selector %}
+  <section class="card table-card reveal">
+    <h3>Mandals{% if selected_state_district_display %} In {{ selected_state_district_display }}{% endif %}</h3>
+
+    {% if not selected_state_district %}
+      <p class="muted">Select a district first to view its mandals.</p>
+    {% elif state_mandal_error %}
+      <p class="table-error">{{ state_mandal_error }}</p>
+    {% else %}
+      <p class="muted">Total Mandals: <strong>{{ state_mandal_count }}</strong></p>
+      <form method="get" class="anganwadi-filter-form">
+        <input type="hidden" name="district" value="{{ selected_state_district }}">
+        <label for="state-mandal">Select Mandal</label>
+        <div class="anganwadi-filter-actions">
+          <select id="state-mandal" name="mandal" onchange="this.form.submit()">
+            <option value="">All Mandals</option>
+            {% for mandal in state_mandals %}
+              <option value="{{ mandal.code }}" {% if selected_state_mandal == mandal.code %}selected{% endif %}>
+                {{ mandal.display_name }} ({{ mandal.child_count }} children)
+              </option>
+            {% endfor %}
+          </select>
+          <noscript>
+            <button type="submit" class="btn btn-outline">Apply</button>
+          </noscript>
+          {% if selected_state_mandal %}
+            <a href="?district={{ selected_state_district }}" class="btn btn-ghost">Clear</a>
+          {% endif %}
+        </div>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if show_state_anganwadi_selector %}
+  <section class="card table-card reveal">
+    <h3>Anganwadi Centres{% if selected_state_mandal_display %} In {{ selected_state_mandal_display }}{% endif %}</h3>
+
+    {% if not selected_state_mandal %}
+      <p class="muted">Select a mandal first to view its Anganwadi centres.</p>
+    {% elif state_anganwadi_error %}
+      <p class="table-error">{{ state_anganwadi_error }}</p>
+    {% else %}
+      <p class="muted">Total Anganwadi Centres: <strong>{{ state_anganwadi_count }}</strong></p>
+      <form method="get" class="anganwadi-filter-form">
+        <input type="hidden" name="district" value="{{ selected_state_district }}">
+        <input type="hidden" name="mandal" value="{{ selected_state_mandal }}">
+        <label for="state-anganwadi">Select Anganwadi Centre</label>
+        <div class="anganwadi-filter-actions">
+          <select id="state-anganwadi" name="anganwadi" onchange="this.form.submit()">
+            <option value="">All Anganwadi Centres</option>
+            {% for centre in state_anganwadis %}
+              <option value="{{ centre.code }}" {% if selected_anganwadi == centre.code %}selected{% endif %}>
+                {{ centre.display_code }} ({{ centre.child_count }} children)
+              </option>
+            {% endfor %}
+          </select>
+          <noscript>
+            <button type="submit" class="btn btn-outline">Apply</button>
+          </noscript>
+          {% if selected_anganwadi %}
+            <a href="?district={{ selected_state_district }}&mandal={{ selected_state_mandal }}" class="btn btn-ghost">Clear</a>
+          {% endif %}
+        </div>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="card table-card reveal">
+    <h3>
+      Registered Children
+      {% if selected_state_district_display %} - {{ selected_state_district_display }}{% endif %}
+      {% if selected_state_mandal_display %} - {{ selected_state_mandal_display }}{% endif %}
+      {% if selected_district_mandal_display %} - {{ selected_district_mandal_display }}{% endif %}
+      {% if selected_anganwadi_display %} - {{ selected_anganwadi_display }}{% endif %}
+    </h3>
+
+    {% if registered_error %}
+      <p class="table-error">{{ registered_error }}</p>
+    {% elif registered_columns %}
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              {% for column in minimal_columns %}
+              {% for column in registered_columns %}
                 <th>{{ column }}</th>
               {% endfor %}
             </tr>
           </thead>
           <tbody>
-            {% for row in minimal_rows %}
+            {% for row in registered_rows %}
               <tr>
                 {% for value in row %}
                   <td>{{ value|default_if_none:"-" }}</td>
@@ -94,7 +332,7 @@
               </tr>
             {% empty %}
               <tr>
-                <td colspan="{{ minimal_columns|length }}">No rows found.</td>
+                <td colspan="{{ registered_columns|length }}">No rows found.</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -107,7 +345,7 @@
 
   {% if show_child_delay_summary %}
   <section class="card table-card reveal">
-    <h3>Child Delay Summary</h3>
+    <h3>Developmental Risk Score</h3>
 
     {% if delay_error %}
       <p class="table-error">{{ delay_error }}</p>
@@ -142,24 +380,24 @@
   </section>
   {% endif %}
 
-  {% if show_child_bps_summary %}
+  {% if show_child_neuro_summary %}
   <section class="card table-card reveal">
-    <h3>Child BPS Horizontal Latest</h3>
+    <h3>Neuro Logical Risk</h3>
 
-    {% if bps_error %}
-      <p class="table-error">{{ bps_error }}</p>
-    {% elif bps_columns %}
+    {% if neuro_error %}
+      <p class="table-error">{{ neuro_error }}</p>
+    {% elif neuro_columns %}
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              {% for column in bps_columns %}
+              {% for column in neuro_columns %}
                 <th>{{ column }}</th>
               {% endfor %}
             </tr>
           </thead>
           <tbody>
-            {% for row in bps_rows %}
+            {% for row in neuro_rows %}
               <tr>
                 {% for value in row %}
                   <td>{{ value|default_if_none:"-" }}</td>
@@ -167,7 +405,81 @@
               </tr>
             {% empty %}
               <tr>
-                <td colspan="{{ bps_columns|length }}">No rows found.</td>
+                <td colspan="{{ neuro_columns|length }}">No rows found.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No columns found for this table.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if show_child_nutrition_summary %}
+  <section class="card table-card reveal">
+    <h3>Nutrition</h3>
+
+    {% if nutrition_error %}
+      <p class="table-error">{{ nutrition_error }}</p>
+    {% elif nutrition_columns %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              {% for column in nutrition_columns %}
+                <th>{{ column }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in nutrition_rows %}
+              <tr>
+                {% for value in row %}
+                  <td>{{ value|default_if_none:"-" }}</td>
+                {% endfor %}
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="{{ nutrition_columns|length }}">No rows found.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No columns found for this table.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if show_child_improvement_summary %}
+  <section class="card table-card reveal">
+    <h3>Improvement</h3>
+
+    {% if improvement_error %}
+      <p class="table-error">{{ improvement_error }}</p>
+    {% elif improvement_columns %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              {% for column in improvement_columns %}
+                <th>{{ column }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in improvement_rows %}
+              <tr>
+                {% for value in row %}
+                  <td>{{ value|default_if_none:"-" }}</td>
+                {% endfor %}
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="{{ improvement_columns|length }}">No rows found.</td>
               </tr>
             {% endfor %}
           </tbody>

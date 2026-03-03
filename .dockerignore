@@ -1,0 +1,14 @@
+.git
+.gitignore
+.vscode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+db.sqlite3
+staticfiles/
+*.log
+*.env
+*.env.*
+ECD Dashboard Requirements (5).docx
